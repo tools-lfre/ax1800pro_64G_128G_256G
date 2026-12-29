@@ -5,7 +5,7 @@
 把大容量 `storage` 分区（通常是 `/dev/mmcblk0p27`）挂载为 `/overlay`，让 LuCI「系统 → 软件包」的磁盘空间从默认约 25 MiB 变为整块大分区。
 
 > [!CAUTION]
-> <img alt="⚠️ 格式化一般根据硬盘大小慢的话需要 3-5 分钟，请耐心等待执行脚本完成；脚本完成后会自动重启路由器，期间一定不要断电！" src="https://gh-proxy.com/https://raw.githubusercontent.com/tools-lfre/ax1800pro_64G_128G_256G/main/warning-red.svg">
+> <img alt="⚠️ 格式化一般根据硬盘大小慢的话需要 3-5 分钟，请耐心等待执行脚本完成；脚本完成后会自动重启路由器，期间一定不要断电！" src="https://raw.githubusercontent.com/tools-lfre/ax1800pro_64G_128G_256G/main/warning-red.svg">
 > **⚠️ 格式化一般根据硬盘大小慢的话需要 3-5 分钟，请耐心等待执行脚本完成；脚本完成后会自动重启路由器，期间一定不要断电！**（脚本运行时也会在 SSH 终端以红色字提示）
 
 ## 一键脚本（按网络环境二选一）
