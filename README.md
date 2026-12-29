@@ -6,8 +6,10 @@
 
 ## 一键脚本链接（国内可用）
 
-- 国内镜像（推荐）：<https://gh-proxy.com/https://raw.githubusercontent.com/tools-lfre/ax1800pro_64G_128G_256G/main/openwrt-extroot.sh>
-- 备用镜像二：<https://cdn.jsdelivr.net/gh/tools-lfre/ax1800pro_64G_128G_256G@main/openwrt-extroot.sh>
+推荐使用带版本号的 `extroot-v2.sh`（规避 CDN 旧缓存，内容与 `openwrt-extroot.sh` 相同）：
+
+- 国内镜像（推荐）：<https://gh-proxy.com/https://raw.githubusercontent.com/tools-lfre/ax1800pro_64G_128G_256G/main/extroot-v2.sh>
+- 备用镜像二：<https://cdn.jsdelivr.net/gh/tools-lfre/ax1800pro_64G_128G_256G@main/extroot-v2.sh>
 - 直链：<https://raw.githubusercontent.com/tools-lfre/ax1800pro_64G_128G_256G/main/openwrt-extroot.sh>
 
 **脚本运行本身不需要国际网**：`blkid` 为可选依赖，UUID 通过 `block info` 获取；只要设备已有 `block-mount` 与 `e2fsprogs`（`mkfs.ext4`），即可完全离线执行。
@@ -15,7 +17,7 @@
 ## 一键执行（刷机 → 联网 → SSH 登录 → 执行）
 
 ```sh
-wget -qO /tmp/extroot.sh https://gh-proxy.com/https://raw.githubusercontent.com/tools-lfre/ax1800pro_64G_128G_256G/main/openwrt-extroot.sh && sh /tmp/extroot.sh --yes
+wget -qO /tmp/extroot.sh https://gh-proxy.com/https://raw.githubusercontent.com/tools-lfre/ax1800pro_64G_128G_256G/main/extroot-v2.sh && sh /tmp/extroot.sh --yes
 ```
 
 若镜像也拉不动，可直接在下面「离线粘贴执行」把脚本写入 `/tmp/extroot.sh`。执行完会自动重启，重启后验证：
