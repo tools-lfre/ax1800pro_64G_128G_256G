@@ -5,9 +5,11 @@
 # 自动识别 64G / 128G / 256G eMMC 的 storage 分区，挂载为 /overlay，
 # 使 LuCI「软件包」磁盘空间变为大分区容量。
 #
-# 一键执行（刷机后联网、SSH 登录；国内无国际网时用 gh-proxy 镜像）：
-#   wget -qO /tmp/extroot.sh https://gh-proxy.com/https://raw.githubusercontent.com/tools-lfre/ax1800pro_64G_128G_256G/main/openwrt-extroot.sh && sh /tmp/extroot.sh --yes
+# 一键执行（刷机后、SSH 登录，按网络环境任选其一）：
+#   国际网络：wget -qO /tmp/extroot.sh https://raw.githubusercontent.com/tools-lfre/ax1800pro_64G_128G_256G/main/onekey-international.sh && sh /tmp/extroot.sh --yes
+#   国内网络：wget -qO /tmp/extroot.sh https://gh-proxy.com/https://raw.githubusercontent.com/tools-lfre/ax1800pro_64G_128G_256G/main/onekey-cn.sh && sh /tmp/extroot.sh --yes
 # 脚本运行本身不需要联网（不依赖 blkid，UUID 通过 block info 获取）。
+# ⚠️ 格式化根据硬盘大小可能需要 3-5 分钟，请耐心等待；脚本完成会自动重启路由器，期间一定不要断电！
 #
 # 参数：
 #   --yes        跳过交互确认（真正的"一键"，会清空目标分区）
@@ -28,6 +30,9 @@ FORCE_DEV=""
 
 log()  { echo "[$(date '+%F %T')] $*"; }
 die()  { echo "[$(date '+%F %T')] ERROR: $*" >&2; exit 1; }
+RED='\033[1;31m'
+NC='\033[0m'
+warn_red() { printf '%b\n' "${RED}$*${NC}"; }
 
 for arg in "$@"; do
   case "$arg" in
@@ -56,6 +61,12 @@ if [ "$VERIFY" = 1 ]; then
   esac
   exit 0
 fi
+
+warn_red "============================================================"
+warn_red "⚠️  重要提醒：格式化耗时取决于硬盘大小，慢时需要 3-5 分钟，"
+warn_red "    请耐心等待脚本执行完成；完成后会自动重启路由器，"
+warn_red "    期间一定不要断电！"
+warn_red "============================================================"
 
 # ---------- 1. 环境检查 ----------
 [ "$(id -u)" = "0" ] || die "必须用 root 执行"
@@ -184,6 +195,7 @@ grep -q "^$DEV " /proc/mounts && die "$DEV 仍处于挂载状态，已终止"
 
 # ---------- 6. 格式化并迁移 /overlay ----------
 if [ "$KEEP_DATA" != 1 ]; then
+  warn_red "⚠️  正在格式化 $DEV：根据硬盘大小可能需要 3-5 分钟，请耐心等待；脚本完成后会自动重启路由器，期间一定不要断电！"
   log "格式化 $DEV 为 ext4 ..."
   mkfs.ext4 -F -L extroot "$DEV" >/dev/null || die "mkfs.ext4 失败"
 fi
