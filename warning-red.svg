@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="76" viewBox="0 0 1040 76">
+  <rect x="1" y="1" width="1038" height="74" rx="8" fill="#ffebe9" stroke="#ff8182"/>
+  <text x="18" y="31" font-family="sans-serif" font-size="19" font-weight="700" fill="#d73a49">⚠️ 格式化一般根据硬盘大小慢的话需要 3-5 分钟，请耐心等待执行脚本完成；</text>
+  <text x="18" y="60" font-family="sans-serif" font-size="19" font-weight="700" fill="#d73a49">脚本完成后会自动重启路由器，期间一定不要断电！</text>
+</svg>
