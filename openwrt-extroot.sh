@@ -6,7 +6,7 @@
 # 使 LuCI「软件包」磁盘空间变为大分区容量。
 #
 # 一键执行（刷机后联网、SSH 登录；国内无国际网时用 gh-proxy 镜像）：
-#   wget -qO /tmp/extroot.sh https://gh-proxy.com/https://raw.githubusercontent.com/tools-lfre/ax1800pro_64G_128G_256G/main/openwrt-extroot.sh && sh /tmp/extroot.sh --yes
+#   wget -qO /tmp/extroot.sh https://gh-proxy.com/https://raw.githubusercontent.com/tools-lfre/ax1800pro_64G_128G_256G/main/extroot-v2.sh && sh /tmp/extroot.sh --yes
 # 脚本运行本身不需要联网（不依赖 blkid，UUID 通过 block info 获取）。
 #
 # 参数：
