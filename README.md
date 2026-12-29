@@ -4,18 +4,21 @@
 
 把大容量 `storage` 分区（通常是 `/dev/mmcblk0p27`）挂载为 `/overlay`，让 LuCI「系统 → 软件包」的磁盘空间从默认约 25 MiB 变为整块大分区。
 
-## 一键脚本链接
+## 一键脚本链接（国内可用）
 
+- 国内镜像（推荐）：<https://gh-proxy.com/https://raw.githubusercontent.com/tools-lfre/ax1800pro_64G_128G_256G/main/openwrt-extroot.sh>
+- 备用镜像二：<https://cdn.jsdelivr.net/gh/tools-lfre/ax1800pro_64G_128G_256G@main/openwrt-extroot.sh>
 - 直链：<https://raw.githubusercontent.com/tools-lfre/ax1800pro_64G_128G_256G/main/openwrt-extroot.sh>
-- 备用镜像（国内网络）：<https://gh-proxy.com/https://raw.githubusercontent.com/tools-lfre/ax1800pro_64G_128G_256G/main/openwrt-extroot.sh>
+
+**脚本运行本身不需要国际网**：`blkid` 为可选依赖，UUID 通过 `block info` 获取；只要设备已有 `block-mount` 与 `e2fsprogs`（`mkfs.ext4`），即可完全离线执行。
 
 ## 一键执行（刷机 → 联网 → SSH 登录 → 执行）
 
 ```sh
-wget -qO /tmp/extroot.sh https://raw.githubusercontent.com/tools-lfre/ax1800pro_64G_128G_256G/main/openwrt-extroot.sh && sh /tmp/extroot.sh --yes
+wget -qO /tmp/extroot.sh https://gh-proxy.com/https://raw.githubusercontent.com/tools-lfre/ax1800pro_64G_128G_256G/main/openwrt-extroot.sh && sh /tmp/extroot.sh --yes
 ```
 
-若直链拉不动，把 `wget` 的地址换成上面的备用镜像即可。执行完会自动重启，重启后验证：
+若镜像也拉不动，可直接在下面「离线粘贴执行」把脚本写入 `/tmp/extroot.sh`。执行完会自动重启，重启后验证：
 
 ```sh
 sh /tmp/extroot.sh --verify
@@ -26,7 +29,7 @@ df -h / /overlay
 
 ## 脚本做了什么
 
-1. 兼容 `apk`（新版本）与 `opkg`（老版本），仅在缺失时安装 `block-mount`、`e2fsprogs`、`blkid`、`kmod-fs-ext4`。
+1. 兼容 `apk`（新版本）与 `opkg`（老版本），仅在缺失 `block-mount` / `e2fsprogs` / `kmod-fs-ext4` 时尝试安装；**不强依赖 `blkid`**，UUID 用 `block info` 读取，避免无国际网时装包失败。
 2. 自动识别 `storage` 分区：优先 `PARTLABEL=storage`，兜底选 `/dev/mmcblk0` 上 ≥32GiB 的最大分区（排除当前 `/`、`/rom`、`/overlay`），因此 64G / 128G / 256G 共用同一套脚本，无需按容量分支。
 3. 基线备份到 `/tmp/extroot-baseline/`（`sysupgrade -b` 配置备份 + `df`/`mount`/`block info`/`fstab` 快照）。
 4. 禁用该分区原有 `/mnt/mmcblk0p27` 自动挂载项并卸载，然后 `mkfs.ext4 -F -L extroot`。
@@ -46,11 +49,33 @@ df -h / /overlay
 
 不加 `--yes` 时，脚本会先打印目标分区、容量、当前挂载与操作模式，要求输入 `YES` 才继续。重复执行时若检测到 `/overlay` 已在外部设备上，会直接退出，避免误清空。
 
+## 完全离线执行（连镜像都拉不动时）
+
+在 SSH 里粘贴下面整段（把 `openwrt-extroot.sh` 内容 heredoc 写入 `/tmp`），然后执行：
+
+```sh
+cat > /tmp/extroot.sh <<'EOF'
+（此处粘贴 openwrt-extroot.sh 全文）
+EOF
+sh /tmp/extroot.sh --yes
+```
+
+## 国内 apk 源（仅当确实缺 `block` / `mkfs.ext4` 时需要）
+
+查看当前源：`cat /etc/apk/repositories`。若指向 `dl.openwrt.org` 等国际地址，可换清华/中科大镜像：
+
+```sh
+sed -i 's#dl.openwrt.org#mirrors.tuna.tsinghua.edu.cn/openwrt#g; s#downloads.openwrt.org#mirrors.tuna.tsinghua.edu.cn/openwrt#g' /etc/apk/repositories
+apk update
+```
+
+> 若 `/etc/apk/repositories` 是 LibWrt 自定义仓库地址，先不要盲改；优先确认 `command -v block mkfs.ext4` 是否已存在——通常两者都已预装，脚本无需联网即可跑完。
+
 ## 执行前必读
 
 - **默认模式会格式化 `storage` 分区，该分区全部数据不可恢复**。执行前请确认其中无需要保留的数据；如需保留，先备份或用 `--keep-data`。
 - 基线备份放在 `/tmp`（内存盘），重启即失；如有重要配置请先 `scp` 下载到电脑。
-- 刷机后首次执行需确保设备已联网（apk/opkg 源可达），否则缺组件时自动安装会失败。
+- 脚本本身不联网；只有在缺失 `block` / `mkfs.ext4` / `kmod-fs-ext4` 时才会触发 `apk update`，此时才需要可用的软件源。
 - 若重启后 `/overlay` 仍为 25 MiB，检查 `logread | grep -i extroot` 与 `/etc/config/fstab`；必要时设 `uci set fstab.@global[0].delay_root='15'` 后再重启。
 
 ## 回退
@@ -66,4 +91,5 @@ reboot
 
 ## 基线
 
-- 已验证版本标签：`baseline-v1`（对应 `openwrt-extroot.sh` 初始提交 `0a73de3`，SHA256 `b1011fb930b9194de74dd6859f26545af16181af96b51d7eae53bba9da738117`）。
+- 已验证版本标签：`baseline-v1`（初始提交 `0a73de3`）、`baseline-v2`（补齐 README 与描述后提交 `03361ba`）。
+- `v2` 起去掉 `blkid` 硬依赖，改用 `block info` 识别分区与读取 UUID，完全离线可执行。
