@@ -5,10 +5,9 @@
 # 自动识别 64G / 128G / 256G eMMC 的 storage 分区，挂载为 /overlay，
 # 使 LuCI「软件包」磁盘空间变为大分区容量。
 #
-# 一键执行（刷机后联网、SSH 登录）：
-#   wget -qO- https://raw.githubusercontent.com/<用户>/<仓库>/main/openwrt-extroot.sh | sh -s -- --yes
-# 或先下载再执行：
-#   wget -O /tmp/extroot.sh <URL> && sh /tmp/extroot.sh --yes
+# 一键执行（刷机后联网、SSH 登录；国内无国际网时用 gh-proxy 镜像）：
+#   wget -qO /tmp/extroot.sh https://gh-proxy.com/https://raw.githubusercontent.com/tools-lfre/ax1800pro_64G_128G_256G/main/openwrt-extroot.sh && sh /tmp/extroot.sh --yes
+# 脚本运行本身不需要联网（不依赖 blkid，UUID 通过 block info 获取）。
 #
 # 参数：
 #   --yes        跳过交互确认（真正的"一键"，会清空目标分区）
@@ -76,22 +75,22 @@ if command -v apk >/dev/null 2>&1; then
 elif command -v opkg >/dev/null 2>&1; then
   PKG="opkg"
 else
-  die "未找到 apk 或 opkg"
+  PKG="none"
 fi
 log "包管理器: $PKG"
 
+# 仅依赖 block-mount 与 e2fsprogs；blkid 为可选（用 block info 替代，避免无国际网时装包失败）
 need_install=""
 command -v block   >/dev/null 2>&1 || need_install="$need_install block-mount"
 command -v mkfs.ext4 >/dev/null 2>&1 || need_install="$need_install e2fsprogs"
-command -v blkid   >/dev/null 2>&1 || need_install="$need_install blkid"
 grep -q 'ext4' /proc/filesystems 2>/dev/null || need_install="$need_install kmod-fs-ext4"
 if [ -n "$need_install" ]; then
   log "安装缺失组件:$need_install"
   if [ "$PKG" = "apk" ]; then
-    apk update >/dev/null 2>&1 || die "apk update 失败，请检查网络"
+    apk update >/dev/null 2>&1 || die "apk update 失败（无国际网时请先换国内源：sed -i 's#dl.openwrt.org#mirrors.tuna.tsinghua.edu.cn/openwrt#g' /etc/apk/repositories，或手动安装 ${need_install}）"
     apk add $need_install || die "apk add 失败"
   else
-    opkg update >/dev/null 2>&1 || die "opkg update 失败，请检查网络"
+    opkg update >/dev/null 2>&1 || die "opkg update 失败（无国际网时请先换国内源，或手动安装 ${need_install}）"
     opkg install $need_install || die "opkg install 失败"
   fi
 fi
@@ -99,7 +98,10 @@ fi
 # ---------- 2. 自动识别大存储分区（不依赖 64G/128G/256G 硬编码） ----------
 DEV="$FORCE_DEV"
 if [ -z "$DEV" ]; then
-  # 优先使用 PARTLABEL=storage（亚瑟/雅典娜原厂分区表）
+  # 优先使用 PARTLABEL=storage（亚瑟/雅典娜原厂分区表），用 block info 解析，无需 blkid
+  DEV="$(block info 2>/dev/null | sed -n 's/^\(\/dev\/[^:]*\):.*PARTLABEL="storage".*/\1/p' | head -1 || true)"
+fi
+if [ -z "$DEV" ] && command -v blkid >/dev/null 2>&1; then
   DEV="$(blkid -t PARTLABEL=storage -o device 2>/dev/null | head -1 || true)"
 fi
 if [ -z "$DEV" ]; then
@@ -195,14 +197,21 @@ mkdir -p "$TMPMNT/upper" "$TMPMNT/work"
 sync
 
 # ---------- 7. 写入 extroot 配置 ----------
-UUID="$(blkid -s UUID -o value "$DEV")"
-[ -n "$UUID" ] || die "读取 $DEV 的 UUID 失败"
+UUID="$(block info 2>/dev/null | sed -n "s#^$DEV:.*UUID=\"\([^\"]*\)\".*#\1#p" | head -1 || true)"
+if [ -z "$UUID" ] && command -v blkid >/dev/null 2>&1; then
+  UUID="$(blkid -s UUID -o value "$DEV" 2>/dev/null || true)"
+fi
 ORIG="$(block info 2>/dev/null | sed -n -e '/MOUNT="\S*\/overlay"/s/:\s.*$//p')"
 [ -n "$ORIG" ] || ORIG="$CURRENT_OVERLAY"
 
 uci -q delete fstab.extroot
 uci set fstab.extroot='mount'
-uci set fstab.extroot.uuid="$UUID"
+if [ -n "$UUID" ]; then
+  uci set fstab.extroot.uuid="$UUID"
+else
+  log "未取到 UUID，改用设备路径 $DEV"
+  uci set fstab.extroot.device="$DEV"
+fi
 uci set fstab.extroot.target='/overlay'
 uci set fstab.extroot.enabled='1'
 
