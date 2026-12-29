@@ -4,23 +4,35 @@
 
 把大容量 `storage` 分区（通常是 `/dev/mmcblk0p27`）挂载为 `/overlay`，让 LuCI「系统 → 软件包」的磁盘空间从默认约 25 MiB 变为整块大分区。
 
-## 一键脚本链接（国内可用）
+> [!CAUTION]
+> <span style="color:#d73a49">**⚠️ 格式化一般根据硬盘大小慢的话需要 3-5 分钟，请耐心等待执行脚本完成；脚本完成后会自动重启路由器，期间一定不要断电！**</span>
 
-推荐使用带版本号的 `extroot-v2.sh`（规避 CDN 旧缓存，内容与 `openwrt-extroot.sh` 相同）：
+## 一键脚本（按网络环境二选一）
 
-- 国内镜像（推荐）：<https://gh-proxy.com/https://raw.githubusercontent.com/tools-lfre/ax1800pro_64G_128G_256G/main/extroot-v2.sh>
-- 备用镜像二：<https://cdn.jsdelivr.net/gh/tools-lfre/ax1800pro_64G_128G_256G@main/extroot-v2.sh>
-- 直链：<https://raw.githubusercontent.com/tools-lfre/ax1800pro_64G_128G_256G/main/openwrt-extroot.sh>
+两个脚本均为**自包含完整版**，下载后直接执行，无需二次拉取；脚本执行阶段零联网（`blkid` 为可选依赖，UUID 通过 `block info` 获取；只要设备已有 `block-mount` 与 `e2fsprogs` 即可完全离线跑完）。
 
-**脚本运行本身不需要国际网**：`blkid` 为可选依赖，UUID 通过 `block info` 获取；只要设备已有 `block-mount` 与 `e2fsprogs`（`mkfs.ext4`），即可完全离线执行。
+### 🌐 国际网络版
 
-## 一键执行（刷机 → 联网 → SSH 登录 → 执行）
+- 脚本：<https://raw.githubusercontent.com/tools-lfre/ax1800pro_64G_128G_256G/main/onekey-international.sh>
+
+刷机 → 联网 → SSH 登录 → 执行：
 
 ```sh
-wget -qO /tmp/extroot.sh https://gh-proxy.com/https://raw.githubusercontent.com/tools-lfre/ax1800pro_64G_128G_256G/main/extroot-v2.sh && sh /tmp/extroot.sh --yes
+wget -qO /tmp/extroot.sh https://raw.githubusercontent.com/tools-lfre/ax1800pro_64G_128G_256G/main/onekey-international.sh && sh /tmp/extroot.sh --yes
 ```
 
-若镜像也拉不动，可直接在下面「离线粘贴执行」把脚本写入 `/tmp/extroot.sh`。执行完会自动重启，重启后验证：
+### 🇨🇳 国内网络版（无国际网推荐）
+
+- 主镜像：<https://gh-proxy.com/https://raw.githubusercontent.com/tools-lfre/ax1800pro_64G_128G_256G/main/onekey-cn.sh>
+- 备用镜像：<https://cdn.jsdelivr.net/gh/tools-lfre/ax1800pro_64G_128G_256G@main/onekey-cn.sh>
+
+刷机 → 联网 → SSH 登录 → 执行：
+
+```sh
+wget -qO /tmp/extroot.sh https://gh-proxy.com/https://raw.githubusercontent.com/tools-lfre/ax1800pro_64G_128G_256G/main/onekey-cn.sh && sh /tmp/extroot.sh --yes
+```
+
+若镜像也拉不动，可在电脑上打开上面的脚本链接下载 `onekey-cn.sh`，`scp` 传到路由器 `/tmp/extroot.sh`，或按下面「离线粘贴执行」写入。执行完会自动重启，重启后验证：
 
 ```sh
 sh /tmp/extroot.sh --verify
@@ -53,7 +65,7 @@ df -h / /overlay
 
 ## 完全离线执行（连镜像都拉不动时）
 
-在 SSH 里粘贴下面整段（把 `openwrt-extroot.sh` 内容 heredoc 写入 `/tmp`），然后执行：
+在 SSH 里粘贴下面整段（把 `onekey-cn.sh` 或 `onekey-international.sh` 全文 heredoc 写入 `/tmp`），然后执行：
 
 ```sh
 cat > /tmp/extroot.sh <<'EOF'
@@ -75,6 +87,7 @@ apk update
 
 ## 执行前必读
 
+- <span style="color:#d73a49">**⚠️ 格式化一般根据硬盘大小慢的话需要 3-5 分钟，请耐心等待执行脚本完成；脚本完成后会自动重启路由器，期间一定不要断电！**</span>（脚本运行时也会在 SSH 终端以红色字提示）
 - **默认模式会格式化 `storage` 分区，该分区全部数据不可恢复**。执行前请确认其中无需要保留的数据；如需保留，先备份或用 `--keep-data`。
 - 基线备份放在 `/tmp`（内存盘），重启即失；如有重要配置请先 `scp` 下载到电脑。
 - 脚本本身不联网；只有在缺失 `block` / `mkfs.ext4` / `kmod-fs-ext4` 时才会触发 `apk update`，此时才需要可用的软件源。
@@ -93,5 +106,6 @@ reboot
 
 ## 基线
 
-- 已验证版本标签：`baseline-v1`（初始提交 `0a73de3`）、`baseline-v2`（补齐 README 与描述后提交 `03361ba`）。
+- 已验证版本标签：`baseline-v1`（初始提交 `0a73de3`）、`baseline-v2`（提交 `03361ba`）、`baseline-v3`（提交 `b9d7cd6`，拆分国际/国内一键脚本前的已验证版本）。
 - `v2` 起去掉 `blkid` 硬依赖，改用 `block info` 识别分区与读取 UUID，完全离线可执行。
+- `v3` 起新增 `onekey-international.sh` / `onekey-cn.sh` 两个自包含一键脚本，并加入终端红字安全警示；`extroot-v2.sh` 与 `openwrt-extroot.sh` 保留兼容旧链接，内容同步。
