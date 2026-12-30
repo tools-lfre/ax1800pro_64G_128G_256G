@@ -8,7 +8,39 @@
 > <img alt="⚠️ 格式化一般根据硬盘大小慢的话需要 3-5 分钟，请耐心等待执行脚本完成；脚本完成后会自动重启路由器，期间一定不要断电！" src="https://raw.githubusercontent.com/tools-lfre/ax1800pro_64G_128G_256G/main/warning-red.svg">
 > **⚠️ 格式化一般根据硬盘大小慢的话需要 3-5 分钟，请耐心等待执行脚本完成；脚本完成后会自动重启路由器，期间一定不要断电！**（脚本运行时也会在 SSH 终端以红色字提示）
 
-## 一键脚本（按网络环境二选一）
+## U-Boot 联网下载（国际 / 国内一键脚本）
+
+替代原先 telnet + 局域网 `http://172.16.20.50/...` 上传：设备联网后直接下载到 `/tmp`，自动校验文件大小与 SHA256。**仅下载与校验，不会自动刷写 U-Boot**；刷写仍按原 telnet 流程操作，期间一定不要断电。
+
+- 文件：`uboot-ipq60xx-emmc-jdcloud_re-ss-01-260102.153309.bin`（655360 B / 640 KiB）
+- SHA256：`0fb6879f2bdb1bdc48f0dbcbbd8383ef3328f88c957601ce1e2363ffec647311`
+
+### 🌐 国际网络版
+
+- 一键脚本：`uboot-international.sh` · <https://raw.githubusercontent.com/tools-lfre/ax1800pro_64G_128G_256G/main/uboot-international.sh>
+
+```sh
+wget -qO /tmp/uboot-international.sh https://raw.githubusercontent.com/tools-lfre/ax1800pro_64G_128G_256G/main/uboot-international.sh && sh /tmp/uboot-international.sh
+```
+
+### 🇨🇳 国内网络版（无国际网推荐）
+
+- 一键脚本：`uboot-cn.sh` · <https://gh-proxy.com/https://raw.githubusercontent.com/tools-lfre/ax1800pro_64G_128G_256G/main/uboot-cn.sh>
+- 备用镜像：<https://cdn.jsdelivr.net/gh/tools-lfre/ax1800pro_64G_128G_256G@main/uboot-cn.sh>
+
+```sh
+wget -qO /tmp/uboot-cn.sh https://gh-proxy.com/https://raw.githubusercontent.com/tools-lfre/ax1800pro_64G_128G_256G/main/uboot-cn.sh && sh /tmp/uboot-cn.sh
+```
+
+也可只下载不跑脚本（直链到 `/tmp`，国内镜像）：
+
+```sh
+wget -P /tmp https://gh-proxy.com/https://raw.githubusercontent.com/tools-lfre/ax1800pro_64G_128G_256G/main/uboot-ipq60xx-emmc-jdcloud_re-ss-01-260102.153309.bin
+```
+
+下载结果默认路径：`/tmp/uboot-ipq60xx-emmc-jdcloud_re-ss-01-260102.153309.bin`（与原流程一致）；自定义路径用 `sh /tmp/uboot-cn.sh --out=/tmp/xxx.bin`。
+
+## extroot 一键扩容脚本（按网络环境二选一）
 
 两个脚本均为**自包含完整版**，下载后直接执行，无需二次拉取；脚本执行阶段零联网（`blkid` 为可选依赖，UUID 通过 `block info` 获取；只要设备已有 `block-mount` 与 `e2fsprogs` 即可完全离线跑完）。
 
@@ -107,6 +139,7 @@ reboot
 
 ## 基线
 
-- 已验证版本标签：`baseline-v1`（初始提交 `0a73de3`）、`baseline-v2`（提交 `03361ba`）、`baseline-v3`（提交 `b9d7cd6`，拆分国际/国内一键脚本前的已验证版本）。
+- 已验证版本标签：`baseline-v1`（初始提交 `0a73de3`）、`baseline-v2`（提交 `03361ba`）、`baseline-v3`（提交 `b9d7cd6`）、`baseline-v4`（提交 `c250b49`，加入 U-Boot 联网下载前的已验证版本）。
 - `v2` 起去掉 `blkid` 硬依赖，改用 `block info` 识别分区与读取 UUID，完全离线可执行。
 - `v3` 起新增 `onekey-international.sh` / `onekey-cn.sh` 两个自包含一键脚本，并加入终端红字安全警示；`extroot-v2.sh` 与 `openwrt-extroot.sh` 保留兼容旧链接，内容同步。
+- `v4` 起新增 U-Boot 镜像与 `uboot-international.sh` / `uboot-cn.sh` 两个联网下载一键脚本（带大小与 SHA256 校验，不自动刷写）。
